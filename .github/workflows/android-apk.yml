@@ -1,0 +1,68 @@
+# Builds a release APK of CUBIQ (JS bundle and all assets inside, so it runs offline).
+# The APK is unsigned; sign it with your own key before installing (see docs/ANDROID_APK.md).
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-nky6es]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build release APK
+        working-directory: android
+        # arm64-v8a covers practically every Android phone from the last ~8 years.
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+
+      - name: Rename APK
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk "cubiq-${VERSION}-unsigned.apk"
+          echo "APK_NAME=cubiq-${VERSION}-unsigned.apk" >> "$GITHUB_ENV"
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cubiq-apk
+          path: ${{ env.APK_NAME }}
+
+      - name: Attach APK to a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "apk-${VERSION}-build${GITHUB_RUN_NUMBER}" "$APK_NAME" \
+            --draft --target "$GITHUB_SHA" \
+            --title "CUBIQ ${VERSION} (build ${GITHUB_RUN_NUMBER}, unsigned)" \
+            --notes "Unsigned release APK built from ${GITHUB_SHA}. Sign it before installing."
