@@ -39,7 +39,9 @@ function withReleaseSigning(config) {
     );
 
     if (!gradle.includes(RELEASE_SIGNING)) {
-      throw new Error('with-release-signing: could not find the release signingConfig in app/build.gradle');
+      throw new Error(
+        'with-release-signing: could not find the release signingConfig in app/build.gradle',
+      );
     }
     mod.modResults.contents = gradle;
     return mod;
