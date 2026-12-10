@@ -4,8 +4,6 @@ name: Android APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-nky6es]
 
 permissions:
   contents: write

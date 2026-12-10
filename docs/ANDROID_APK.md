@@ -15,7 +15,7 @@ so it runs fully offline. No Expo Go or dev server is involved.
 2. **Sign it** with the CUBIQ release key (never committed to this repo):
 
    ```bash
-   apksigner sign --ks cubiq-release.p12 --ks-key-alias cubiq \
+   apksigner sign --ks cubiq-release.p12 --ks-key-alias cubiq --v1-signing-enabled false \
      --out cubiq.apk cubiq-0.1.0-unsigned.apk
    ```
 
